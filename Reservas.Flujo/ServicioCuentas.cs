@@ -10,11 +10,10 @@ public class ServicioCuentas : IServicioCuentas
 
     public Usuario Validar(string correo, string clave)
     {
-        var usuario = _usuarios.ObtenerPorCorreo(correo.Trim())
-            ?? throw new ReglaNegocioException("El usuario no existe.");
+        var usuario = _usuarios.ObtenerPorCorreo(correo.Trim());
 
-        if (!HasherClave.Verificar(clave, usuario.ClaveHash))
-            throw new ReglaNegocioException("La contraseña es incorrecta.");
+        if (usuario is null || !HasherClave.Verificar(clave, usuario.ClaveHash))
+            throw new ReglaNegocioException("Correo o contraseña incorrectos.");
 
         return usuario;
     }
