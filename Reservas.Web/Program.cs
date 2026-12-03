@@ -14,9 +14,10 @@ builder.Services
     {
         o.LoginPath = "/Cuenta/Ingresar";
         o.AccessDeniedPath = "/Cuenta/Denegado";
-        o.ExpireTimeSpan = TimeSpan.FromDays(30);
+        o.ExpireTimeSpan = TimeSpan.FromHours(8);
         o.SlidingExpiration = true;
-        o.Cookie.HttpOnly = false;
+        o.Cookie.HttpOnly = true;
+        o.Cookie.SameSite = SameSiteMode.Lax;
     });
 
 builder.Services.AddAuthorization(o => o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
@@ -40,8 +41,14 @@ using (var alcance = app.Services.CreateScope())
     cuentas.Registrar("luis@reservas.local", "Luis Estudiante", claveEstudiante, RolUsuario.Estudiante);
 }
 
-// Muestra los detalles de cualquier error para facilitar la depuración.
-app.UseDeveloperExceptionPage();
+if (app.Environment.IsDevelopment())
+{
+    app.UseDeveloperExceptionPage();
+}
+else
+{
+    app.UseExceptionHandler("/Home/Error");
+}
 
 app.UseRouting();
 app.UseAuthentication();
