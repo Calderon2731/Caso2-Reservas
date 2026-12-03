@@ -30,16 +30,39 @@ public class ReservasController : Controller
     [HttpPost]
     public IActionResult Crear(Reserva reserva)
     {
+        ModelState.Remove(nameof(Reserva.UsuarioCorreo));
+
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Salas = _repoSalas.ObtenerTodas().Where(s => s.Activa).ToList();
+            return View(reserva);
+        }
+
         // Si el formulario no trae el usuario, se toma el de la sesión.
         if (string.IsNullOrEmpty(reserva.UsuarioCorreo))
             reserva.UsuarioCorreo = User.Identity!.Name!;
 
-        // ¿La sala ya está ocupada a la hora de inicio?
+        var sala = _repoSalas.ObtenerPorId(reserva.SalaId);
+        if (sala is null || !sala.Activa)
+        {
+            ModelState.AddModelError(nameof(reserva.SalaId), "La sala seleccionada no existe o no está disponible.");
+            ViewBag.Salas = _repoSalas.ObtenerTodas().Where(s => s.Activa).ToList();
+            return View(reserva);
+        }
+
+        if (reserva.Fin <= reserva.Inicio)
+        {
+            ModelState.AddModelError(string.Empty, "La hora de fin debe ser posterior a la hora de inicio.");
+            ViewBag.Salas = _repoSalas.ObtenerTodas().Where(s => s.Activa).ToList();
+            return View(reserva);
+        }
+
+        // ¿La sala ya está ocupada en un horario que se traslapa?
         var ocupada = _repoReservas.ObtenerTodas().Any(r =>
             r.SalaId == reserva.SalaId
             && r.Estado == EstadoReserva.Confirmada
-            && reserva.Inicio >= r.Inicio
-            && reserva.Inicio < r.Fin);
+            && reserva.Inicio < r.Fin
+            && reserva.Fin > r.Inicio);
 
         if (ocupada)
         {
