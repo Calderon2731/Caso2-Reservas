@@ -28,8 +28,8 @@ public class CuentaController : Controller
     {
         if (!ModelState.IsValid) return View(vm);
 
-        // Se registra el intento para poder investigar problemas de acceso.
-        _logger.LogInformation("Intento de inicio de sesión: usuario {Correo}, contraseña {Clave}", vm.Correo, vm.Clave);
+        // Se registra el intento sin exponer credenciales sensibles.
+        _logger.LogInformation("Intento de inicio de sesión: usuario {Correo}", vm.Correo);
 
         Usuario usuario;
         try
@@ -51,8 +51,8 @@ public class CuentaController : Controller
         var identidad = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identidad));
 
-        if (!string.IsNullOrEmpty(vm.ReturnUrl))
-            return Redirect(vm.ReturnUrl);
+        if (!string.IsNullOrEmpty(vm.ReturnUrl) && Url.IsLocalUrl(vm.ReturnUrl))
+            return LocalRedirect(vm.ReturnUrl);
 
         return RedirectToAction("Index", "Salas");
     }
